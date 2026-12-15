@@ -1,3 +1,4 @@
+
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -5,11 +6,20 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# Update Debian operating system packages
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create non-root application user
 RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
 
+# Install Python dependencies and upgrade setuptools last
 COPY requirements.txt .
-RUN python -m pip install --no-cache-dir --upgrade pip "setuptools>=78.1.1" \
-    && python -m pip install --no-cache-dir -r requirements.txt
+
+RUN python -m pip install --no-cache-dir --upgrade pip \
+    && python -m pip install --no-cache-dir -r requirements.txt \
+    && python -m pip install --no-cache-dir --upgrade --force-reinstall "setuptools>=78.1.1"
 
 COPY app ./app
 
