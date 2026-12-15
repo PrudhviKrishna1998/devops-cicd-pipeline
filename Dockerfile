@@ -19,7 +19,9 @@ COPY requirements.txt .
 
 RUN python -m pip install --no-cache-dir --upgrade pip \
     && python -m pip install --no-cache-dir -r requirements.txt \
-    && python -m pip install --no-cache-dir --upgrade --force-reinstall "setuptools>=78.1.1"
+    && python -m pip install --no-cache-dir --upgrade --force-reinstall "setuptools>=78.1.1" \
+    && python -m pip show setuptools \
+    && python -c "import setuptools; print('Actual setuptools version:', setuptools.__version__)"
 
 COPY app ./app
 
