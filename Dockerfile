@@ -1,29 +1,42 @@
-
-FROM python:3.12-slim
+# Stage 1: Build dependencies in an isolated virtual environment
+FROM python:3.12-slim AS builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    VIRTUAL_ENV=/opt/venv
+ENV PATH="$VIRTUAL_ENV/bin:$PATH"
 
 WORKDIR /app
 
-# Update Debian operating system packages
-RUN apt-get update \
-    && apt-get upgrade -y \
-    && rm -rf /var/lib/apt/lists/*
+RUN python -m venv "$VIRTUAL_ENV"
 
-# Create non-root application user
-RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
-
-# Install Python dependencies and upgrade setuptools last
 COPY requirements.txt .
 
 RUN python -m pip install --no-cache-dir --upgrade pip \
     && python -m pip install --no-cache-dir -r requirements.txt \
-    && python -m pip install --no-cache-dir --upgrade --force-reinstall "setuptools>=78.1.1" \
-    && python -m pip show setuptools \
-    && python -c "import setuptools; print('Actual setuptools version:', setuptools.__version__)"
+    && python -m pip install --no-cache-dir --upgrade "setuptools>=78.1.1" \
+    && rm -rf "$VIRTUAL_ENV/lib/python3.12/site-packages/pip" \
+              "$VIRTUAL_ENV/lib/python3.12/site-packages/pip-"*.dist-info
 
-COPY app ./app
+
+# Stage 2: Runtime image with no pip or build tools
+FROM python:3.12-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    VIRTUAL_ENV=/opt/venv
+ENV PATH="$VIRTUAL_ENV/bin:$PATH"
+
+WORKDIR /app
+
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
+
+COPY --from=builder --chown=appuser:appgroup "$VIRTUAL_ENV" "$VIRTUAL_ENV"
+COPY --chown=appuser:appgroup app ./app
 
 USER appuser
 
