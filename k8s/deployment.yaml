@@ -17,7 +17,6 @@ spec:
     spec:
       containers:
         - name: api
-          # Replace OWNER with your GitHub username after the image is published.
           image: ghcr.io/OWNER/devops-cicd-demo-api:latest
           imagePullPolicy: IfNotPresent
           ports:
